@@ -1,9 +1,8 @@
 # eFootball Database Decoder
 
+<img width="600" height="632" alt="image" src="https://github.com/user-attachments/assets/51906340-d5ad-4569-a16e-126fdf55c303" />
+
 Extract and convert eFootball player and team databases directly from your local Steam installation with zero third-party dependencies.
-
-<img width="702" height="632" alt="image" src="https://github.com/user-attachments/assets/51906340-d5ad-4569-a16e-126fdf55c303" />
-
 
 ## Features
 - Decrypts and unpacks eFootball v6.x database containers straight from `.cpk` archives, no external CPK tools needed (tested on v6.2.0.0).
