@@ -2,6 +2,9 @@
 
 Extract and convert eFootball player and team databases directly from your local Steam installation with zero third-party dependencies.
 
+<img width="702" height="632" alt="image" src="https://github.com/user-attachments/assets/51906340-d5ad-4569-a16e-126fdf55c303" />
+
+
 ## Features
 - Decrypts and unpacks eFootball v6.x database containers straight from `.cpk` archives, no external CPK tools needed (tested on v6.2.0.0).
 - Merges the base database (`dt200`) with live update patches (`dt870+`) so you get current squads, transfers, and special cards.
