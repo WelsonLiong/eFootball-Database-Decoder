@@ -1,0 +1,174 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <!-- Borderless deep navy background -->
+    <radialGradient id="bgGrad" gradientUnits="userSpaceOnUse" cx="128" cy="116" r="176">
+      <stop offset="0%" stop-color="#141e30"/>
+      <stop offset="100%" stop-color="#090e18"/>
+    </radialGradient>
+
+    <!-- Top white slab gradient -->
+    <linearGradient id="topFace" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f3f6fa"/>
+      <stop offset="100%" stop-color="#dde5ef"/>
+    </linearGradient>
+
+    <!-- Pitch blue gradient -->
+    <linearGradient id="pitchGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#4c8df6"/>
+      <stop offset="100%" stop-color="#2c69df"/>
+    </linearGradient>
+
+    <!-- Middle & bottom slate slab gradients -->
+    <linearGradient id="midFace" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#60708b"/>
+      <stop offset="100%" stop-color="#4b5a73"/>
+    </linearGradient>
+    <linearGradient id="botFace" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#45536b"/>
+      <stop offset="100%" stop-color="#333f54"/>
+    </linearGradient>
+
+    <!-- 3D Emerald Key gradients -->
+    <linearGradient id="keyFront" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#58e083"/>
+      <stop offset="100%" stop-color="#28b85c"/>
+    </linearGradient>
+    <linearGradient id="keySide" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#289f54"/>
+      <stop offset="100%" stop-color="#176e37"/>
+    </linearGradient>
+
+    <!-- Soft drop shadow for slabs -->
+    <filter id="dropShadow" x="-15%" y="-15%" width="130%" height="145%">
+      <feDropShadow dx="0" dy="7" stdDeviation="5" flood-color="#030712" flood-opacity="0.55"/>
+    </filter>
+
+    <!-- Soft blur for key cast shadow on pitch -->
+    <filter id="keyShadowBlur" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="3.2"/>
+    </filter>
+
+    <!-- Left / right half clips for seamless 3D vertical crease at x=128 -->
+    <clipPath id="leftHalf"><rect x="0" y="0" width="128" height="256"/></clipPath>
+    <clipPath id="rightHalf"><rect x="128" y="0" width="128" height="256"/></clipPath>
+
+    <!-- Reusable isometric rounded slab -->
+    <g id="isoSlabShape">
+      <rect x="-100" y="-100" width="200" height="200" rx="14" ry="14"/>
+    </g>
+
+    <!-- Reusable 2D Key silhouette (head centered at 0,-19 r=15.5, seamless neck at x=+/-5.8 y=-4.63) -->
+    <path id="keyShape" fill-rule="evenodd" d="
+      M -5.8,-4.63
+      A 15.5,15.5 0 1,1 5.8,-4.63
+      L 5.8,3.8
+      L 10.5,5.5
+      L 10.5,9.5
+      L 6.2,11.2
+      L 6.2,14.8
+      L 10.5,16.5
+      L 10.5,20.5
+      L 5.8,22.5
+      L 5.8,27.5
+      L 0,32
+      L -5.8,26.5
+      Z
+      M 0,-25.2
+      A 4.2,4.2 0 1,0 0,-16.8
+      A 4.2,4.2 0 1,0 0,-25.2 Z
+    "/>
+  </defs>
+
+  <!-- Standard rounded rectangle app icon background (no border) -->
+  <rect x="0" y="0" width="256" height="256" rx="56" ry="56" fill="url(#bgGrad)"/>
+
+  <!-- ==================== BOTTOM SLAB (cy=168, h=18) ==================== -->
+  <g filter="url(#dropShadow)">
+    <g clip-path="url(#leftHalf)" fill="#2c374b">
+      <use href="#isoSlabShape" transform="translate(128,186) matrix(0.44, 0.205, -0.44, 0.205, 0, 0)"/>
+      <rect x="43.61" y="168" width="168.78" height="18"/>
+    </g>
+    <g clip-path="url(#rightHalf)" fill="#3e4b62">
+      <use href="#isoSlabShape" transform="translate(128,186) matrix(0.44, 0.205, -0.44, 0.205, 0, 0)"/>
+      <rect x="43.61" y="168" width="168.78" height="18"/>
+    </g>
+    <g transform="translate(128,168) matrix(0.44, 0.205, -0.44, 0.205, 0, 0)">
+      <rect x="-100" y="-100" width="200" height="200" rx="14" ry="14" fill="url(#botFace)"/>
+      <rect x="-74" y="-74" width="148" height="148" rx="4" ry="4" fill="#1d2638"/>
+    </g>
+  </g>
+
+  <!-- ==================== MIDDLE SLAB (cy=126, h=18) ==================== -->
+  <g filter="url(#dropShadow)">
+    <g clip-path="url(#leftHalf)" fill="#414e66">
+      <use href="#isoSlabShape" transform="translate(128,144) matrix(0.44, 0.205, -0.44, 0.205, 0, 0)"/>
+      <rect x="43.61" y="126" width="168.78" height="18"/>
+    </g>
+    <g clip-path="url(#rightHalf)" fill="#586985">
+      <use href="#isoSlabShape" transform="translate(128,144) matrix(0.44, 0.205, -0.44, 0.205, 0, 0)"/>
+      <rect x="43.61" y="126" width="168.78" height="18"/>
+    </g>
+    <g transform="translate(128,126) matrix(0.44, 0.205, -0.44, 0.205, 0, 0)">
+      <rect x="-100" y="-100" width="200" height="200" rx="14" ry="14" fill="url(#midFace)"/>
+      <rect x="-74" y="-74" width="148" height="148" rx="4" ry="4" fill="#253147"/>
+    </g>
+  </g>
+
+  <!-- ==================== TOP SLAB + PITCH (cy=84, h=18) ==================== -->
+  <g filter="url(#dropShadow)">
+    <g clip-path="url(#leftHalf)" fill="#a5b2c3">
+      <use href="#isoSlabShape" transform="translate(128,102) matrix(0.44, 0.205, -0.44, 0.205, 0, 0)"/>
+      <rect x="43.61" y="84" width="168.78" height="18"/>
+    </g>
+    <g clip-path="url(#rightHalf)" fill="#cdd7e4">
+      <use href="#isoSlabShape" transform="translate(128,102) matrix(0.44, 0.205, -0.44, 0.205, 0, 0)"/>
+      <rect x="43.61" y="84" width="168.78" height="18"/>
+    </g>
+
+    <g transform="translate(128,84) matrix(0.44, 0.205, -0.44, 0.205, 0, 0)">
+      <rect x="-100" y="-100" width="200" height="200" rx="14" ry="14" fill="url(#topFace)"/>
+      <rect x="-76" y="-76" width="152" height="152" rx="3" ry="3" fill="url(#pitchGrad)"/>
+
+      <g transform="rotate(90)" fill="none" stroke="#93c5fd" stroke-width="2.6" stroke-opacity="0.9" stroke-linejoin="round" stroke-linecap="round">
+        <rect x="-70" y="-70" width="140" height="140"/>
+        <line x1="-70" y1="0" x2="70" y2="0"/>
+        <circle cx="0" cy="0" r="20"/>
+        <circle cx="0" cy="0" r="2.2" fill="#93c5fd"/>
+
+        <rect x="-36" y="-70" width="72" height="26"/>
+        <rect x="-18" y="-70" width="36" height="10"/>
+        <path d="M-13,-44 A16,16 0 0,0 13,-44"/>
+
+        <rect x="-36" y="44" width="72" height="26"/>
+        <rect x="-18" y="60" width="36" height="10"/>
+        <path d="M-13,44 A16,16 0 0,1 13,44"/>
+
+        <path d="M-70,-62 A8,8 0 0,0 -62,-70"/>
+        <path d="M62,-70 A8,8 0 0,0 70,-62"/>
+        <path d="M-70,62 A8,8 0 0,1 -62,70"/>
+        <path d="M62,70 A8,8 0 0,1 70,62"/>
+      </g>
+    </g>
+  </g>
+
+  <!-- ==================== CAST SHADOW OF KEY ON PITCH ==================== -->
+  <g filter="url(#keyShadowBlur)" opacity="0.42">
+    <ellipse cx="111" cy="75" rx="22" ry="8" transform="rotate(24 111 75)" fill="#0c1a38"/>
+    <ellipse cx="125" cy="83" rx="9" ry="4" fill="#091329"/>
+  </g>
+
+  <!-- ==================== 3D VERTICAL EMERALD KEY ==================== -->
+  <!-- Layered extrusion along (-1, -0.46) for smooth 3D rounded head + teeth depth -->
+  <g>
+    <g fill="url(#keySide)">
+      <use href="#keyShape" transform="translate(123.0,51.8) matrix(0.88, -0.32, 0, 1.0, 0, 0)"/>
+      <use href="#keyShape" transform="translate(124.2,52.35) matrix(0.88, -0.32, 0, 1.0, 0, 0)"/>
+      <use href="#keyShape" transform="translate(125.4,52.9) matrix(0.88, -0.32, 0, 1.0, 0, 0)"/>
+      <use href="#keyShape" transform="translate(126.6,53.45) matrix(0.88, -0.32, 0, 1.0, 0, 0)"/>
+      <use href="#keyShape" transform="translate(127.8,54.0) matrix(0.88, -0.32, 0, 1.0, 0, 0)"/>
+      <use href="#keyShape" transform="translate(129.0,54.55) matrix(0.88, -0.32, 0, 1.0, 0, 0)"/>
+    </g>
+    <!-- Front lit key face -->
+    <use href="#keyShape" fill="url(#keyFront)" transform="translate(130.0,55.0) matrix(0.88, -0.32, 0, 1.0, 0, 0)"/>
+  </g>
+</svg>

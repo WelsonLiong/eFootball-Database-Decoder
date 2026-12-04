@@ -1,0 +1,2 @@
+# No third-party packages required.
+# eFootball Database Decoder uses only the Python 3.10+ standard library (tkinter, csv, json, zlib, struct, winreg).
