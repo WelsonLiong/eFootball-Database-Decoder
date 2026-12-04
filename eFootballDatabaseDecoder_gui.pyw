@@ -25,6 +25,12 @@ def _enable_high_dpi() -> None:
     if os.name != "nt":
         return
     try:
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(
+            "WelsonLiong.eFootballDatabaseDecoder.1.0"
+        )
+    except Exception:
+        pass
+    try:
         ctypes.windll.shcore.SetProcessDpiAwareness(1)
     except Exception:
         pass
@@ -45,15 +51,19 @@ class EFootballDatabaseDecoderApp:
         self.root.resizable(False, False)
 
         ico_path = _resource_path("icon.ico")
+        ico_loaded = False
         if os.name == "nt" and ico_path.is_file():
             try:
+                self.root.iconbitmap(str(ico_path))
                 self.root.iconbitmap(default=str(ico_path))
+                ico_loaded = True
             except Exception:
                 pass
-        icon_path = _resource_path("icon.png")
-        if icon_path.is_file():
-            self._icon_img = tk.PhotoImage(file=str(icon_path))
-            self.root.iconphoto(True, self._icon_img)
+        if not ico_loaded:
+            icon_path = _resource_path("icon.png")
+            if icon_path.is_file():
+                self._icon_img = tk.PhotoImage(file=str(icon_path))
+                self.root.iconphoto(True, self._icon_img)
 
         self._configure_styles()
 
