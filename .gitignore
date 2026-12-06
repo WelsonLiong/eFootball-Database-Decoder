@@ -1,16 +1,1 @@
-__pycache__/
-*.py[cod]
-*$py.class
-build/
-dist/
-*.spec
-.venv/
-venv/
-output_db/
-*.csv
-*.json
-*.txt
-!requirements.txt
-*.bin
-.DS_Store
-Thumbs.db
+/target
