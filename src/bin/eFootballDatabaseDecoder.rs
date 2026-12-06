@@ -409,24 +409,6 @@ impl DbDecoderApp {
     }
 }
 
-fn section_frame(is_dark: bool) -> egui::Frame {
-    let fill = if is_dark {
-        egui::Color32::from_rgb(36, 36, 38)
-    } else {
-        egui::Color32::WHITE
-    };
-    let stroke = if is_dark {
-        egui::Color32::from_rgb(56, 56, 60)
-    } else {
-        egui::Color32::from_rgb(214, 218, 224)
-    };
-    egui::Frame::new()
-        .fill(fill)
-        .stroke(egui::Stroke::new(1.0, stroke))
-        .corner_radius(5.0)
-        .inner_margin(egui::Margin::symmetric(12, 9))
-}
-
 impl eframe::App for DbDecoderApp {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         let ctx = ui.ctx().clone();
@@ -607,191 +589,181 @@ impl eframe::App for DbDecoderApp {
             ui.add_space(4.0);
         });
 
-        // Main content
+        // Main content (flat native desktop layout, no rounded card boxes)
         egui::CentralPanel::default().show(ui, |ui| {
-            ui.add_space(2.0);
+            ui.add_space(4.0);
 
-            // 1. Folders section
-            section_frame(is_dark).show(ui, |ui| {
-                ui.set_width(ui.available_width());
-                ui.label(egui::RichText::new("Paths").strong());
-                ui.add_space(4.0);
-                let input_w = (ui.available_width() - 200.0).max(260.0);
-                egui::Grid::new("paths_grid")
-                    .num_columns(3)
-                    .spacing([10.0, 6.0])
-                    .show(ui, |ui| {
-                        ui.label("eFootball Folder");
-                        let resp = ui.add_sized(
-                            [input_w, 22.0],
-                            egui::TextEdit::singleline(&mut self.game_dir),
-                        );
-                        if resp.changed() {
-                            self.refresh_game_status();
-                        }
-                        if ui
-                            .add_enabled(!self.busy, egui::Button::new("Browse..."))
-                            .clicked()
-                        {
-                            self.browse_game_dir();
-                        }
-                        ui.end_row();
+            // 1. Paths
+            let input_w = (ui.available_width() - 196.0).max(240.0);
+            egui::Grid::new("paths_grid")
+                .num_columns(3)
+                .spacing([10.0, 6.0])
+                .show(ui, |ui| {
+                    ui.label("eFootball Folder");
+                    let resp = ui.add_sized(
+                        [input_w, 22.0],
+                        egui::TextEdit::singleline(&mut self.game_dir),
+                    );
+                    if resp.changed() {
+                        self.refresh_game_status();
+                    }
+                    if ui
+                        .add_enabled(!self.busy, egui::Button::new("Browse..."))
+                        .clicked()
+                    {
+                        self.browse_game_dir();
+                    }
+                    ui.end_row();
 
-                        ui.label("");
-                        let status_color = match self.game_status_ok {
-                            Some(true) => {
-                                if is_dark {
-                                    egui::Color32::from_rgb(102, 204, 138)
-                                } else {
-                                    egui::Color32::from_rgb(20, 118, 56)
-                                }
+                    ui.label("");
+                    let status_color = match self.game_status_ok {
+                        Some(true) => {
+                            if is_dark {
+                                egui::Color32::from_rgb(102, 204, 138)
+                            } else {
+                                egui::Color32::from_rgb(20, 118, 56)
                             }
-                            Some(false) => {
-                                if is_dark {
-                                    egui::Color32::from_rgb(235, 168, 72)
-                                } else {
-                                    egui::Color32::from_rgb(176, 92, 0)
-                                }
-                            }
-                            None => muted_text,
-                        };
-                        ui.label(
-                            egui::RichText::new(&self.game_status_text)
-                                .size(11.5)
-                                .color(status_color),
-                        );
-                        ui.label("");
-                        ui.end_row();
-
-                        ui.label("Output Folder");
-                        ui.add_sized(
-                            [input_w, 22.0],
-                            egui::TextEdit::singleline(&mut self.output_dir),
-                        );
-                        if ui
-                            .add_enabled(!self.busy, egui::Button::new("Browse..."))
-                            .clicked()
-                        {
-                            self.browse_output_dir();
                         }
-                        ui.end_row();
-                    });
+                        Some(false) => {
+                            if is_dark {
+                                egui::Color32::from_rgb(235, 168, 72)
+                            } else {
+                                egui::Color32::from_rgb(176, 92, 0)
+                            }
+                        }
+                        None => muted_text,
+                    };
+                    ui.label(
+                        egui::RichText::new(&self.game_status_text)
+                            .size(11.5)
+                            .color(status_color),
+                    );
+                    ui.label("");
+                    ui.end_row();
+
+                    ui.label("Output Folder");
+                    ui.add_sized(
+                        [input_w, 22.0],
+                        egui::TextEdit::singleline(&mut self.output_dir),
+                    );
+                    if ui
+                        .add_enabled(!self.busy, egui::Button::new("Browse..."))
+                        .clicked()
+                    {
+                        self.browse_output_dir();
+                    }
+                    ui.end_row();
+                });
+
+            ui.add_space(6.0);
+            ui.separator();
+            ui.add_space(4.0);
+
+            // 2. Output Format & Options
+            ui.horizontal(|ui| {
+                ui.label(egui::RichText::new("Format").strong());
+                ui.add_space(8.0);
+                ui.checkbox(&mut self.fmt_csv, "CSV");
+                ui.add_space(8.0);
+                ui.checkbox(&mut self.fmt_json, "JSON");
+                ui.add_space(8.0);
+                ui.checkbox(&mut self.fmt_txt, "Plain TXT");
+                ui.add_space(8.0);
+                if ui.checkbox(&mut self.fmt_bin, "Raw .bin").changed() && !self.fmt_bin {
+                    self.include_all_raw = false;
+                }
+            });
+            ui.add_space(4.0);
+            ui.horizontal(|ui| {
+                ui.label(egui::RichText::new("Options").strong());
+                ui.add_space(2.0);
+                ui.checkbox(&mut self.include_japanese, "Include Japanese names");
+                ui.add_space(12.0);
+                ui.add_enabled(
+                    self.fmt_bin,
+                    egui::Checkbox::new(
+                        &mut self.include_all_raw,
+                        "Include all internal hashed .bin files",
+                    ),
+                );
             });
 
-            ui.add_space(8.0);
+            ui.add_space(6.0);
+            ui.separator();
+            ui.add_space(4.0);
 
-            // 2. Output Formats & Options
-            section_frame(is_dark).show(ui, |ui| {
-                ui.set_width(ui.available_width());
-                ui.label(egui::RichText::new("Output Format & Options").strong());
-                ui.add_space(4.0);
-                ui.horizontal(|ui| {
-                    ui.checkbox(&mut self.fmt_csv, "CSV");
-                    ui.add_space(10.0);
-                    ui.checkbox(&mut self.fmt_json, "JSON");
-                    ui.add_space(10.0);
-                    ui.checkbox(&mut self.fmt_txt, "Plain TXT");
-                    ui.add_space(10.0);
-                    if ui.checkbox(&mut self.fmt_bin, "Raw .bin").changed() && !self.fmt_bin {
-                        self.include_all_raw = false;
-                    }
-                });
-                ui.add_space(4.0);
-                ui.horizontal(|ui| {
-                    ui.checkbox(&mut self.include_japanese, "Include Japanese names");
-                    ui.add_space(14.0);
-                    ui.add_enabled(
-                        self.fmt_bin,
-                        egui::Checkbox::new(
-                            &mut self.include_all_raw,
-                            "Include all internal hashed .bin files",
-                        ),
+            // 3. Database Tables (18 verified tables, Default 9)
+            ui.horizontal(|ui| {
+                ui.label(egui::RichText::new("Tables").strong());
+                ui.add_space(8.0);
+                if ui
+                    .add_enabled(!self.busy, egui::Button::new("Default"))
+                    .clicked()
+                {
+                    self.set_table_preset("core");
+                }
+                if ui
+                    .add_enabled(!self.busy, egui::Button::new("Select All"))
+                    .clicked()
+                {
+                    self.set_table_preset("all");
+                }
+                if ui
+                    .add_enabled(!self.busy, egui::Button::new("Clear"))
+                    .clicked()
+                {
+                    self.set_table_preset("none");
+                }
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    ui.label(
+                        egui::RichText::new(format!(
+                            "{} / {} selected",
+                            self.selected_table_count(),
+                            ALL_TABLES.len()
+                        ))
+                        .size(11.5)
+                        .color(muted_text),
                     );
                 });
             });
+            ui.add_space(6.0);
 
-            ui.add_space(8.0);
-
-            // 3. Database Tables (22 verified tables, Core 9 default)
-            section_frame(is_dark).show(ui, |ui| {
-                ui.horizontal(|ui| {
-                    ui.label(egui::RichText::new("Database Tables").strong());
-                    ui.add_space(8.0);
-                    if ui
-                        .add_enabled(!self.busy, egui::Button::new("Default"))
-                        .clicked()
-                    {
-                        self.set_table_preset("core");
-                    }
-                    if ui
-                        .add_enabled(!self.busy, egui::Button::new("Select All"))
-                        .clicked()
-                    {
-                        self.set_table_preset("all");
-                    }
-                    if ui
-                        .add_enabled(!self.busy, egui::Button::new("Clear"))
-                        .clicked()
-                    {
-                        self.set_table_preset("none");
-                    }
-                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        ui.label(
-                            egui::RichText::new(format!(
-                                "{} / {} selected",
-                                self.selected_table_count(),
-                                ALL_TABLES.len()
-                            ))
-                            .size(11.5)
-                            .color(muted_text),
-                        );
-                    });
-                });
-                ui.add_space(6.0);
-
-                egui::ScrollArea::vertical()
-                    .id_salt("tables_scroll")
-                    .max_height(225.0)
-                    .auto_shrink([false, false])
-                    .show(ui, |ui| {
-                        let col_w = (ui.available_width() / 3.0 - 8.0).max(160.0);
-                        let rows: [&[(&str, &str)]; 8] = [
-                            // Core 9
-                            &[("players", "Players"), ("teams", "Teams"), ("special_teams", "Special Teams")],
-                            &[("player_assignments", "Player Assignments"), ("coaches", "Coaches"), ("competitions", "Competitions")],
-                            &[("stadiums", "Stadiums"), ("countries", "Countries"), ("player_models", "Face / Model IDs")],
-                            // Clubs & Competitions
-                            &[("derbies", "Derbies"), ("competition_entries", "Competition Entries"), ("category_team_lists", "Category Team Lists")],
-                            // Equipment & Player Gear
-                            &[("boots", "Boots"), ("gloves", "Gloves"), ("balls", "Balls")],
-                            &[("player_boots", "Player Boots"), ("player_gloves", "Player Gloves"), ("playercard_conv", "Playercard Filenames")],
-                            // Variations & Removals
-                            &[("coach_variations", "Coach Variations"), ("special_assignment_kinds", "Assignment Kinds")],
-                            &[("deleted_players", "Deleted Players"), ("deleted_coaches", "Deleted Coaches")],
-                        ];
-                        egui::Grid::new("tables_grid")
-                            .num_columns(3)
-                            .min_col_width(col_w)
-                            .spacing([8.0, 4.0])
-                            .show(ui, |ui| {
-                                for row in rows.iter() {
-                                    for &(key, label) in *row {
-                                        if let Some(checked) = self.selected_tables.get_mut(key) {
-                                            ui.add_enabled(
-                                                !self.busy,
-                                                egui::Checkbox::new(checked, label),
-                                            );
-                                        }
+            egui::ScrollArea::vertical()
+                .id_salt("tables_scroll")
+                .max_height(150.0)
+                .auto_shrink([false, false])
+                .show(ui, |ui| {
+                    let col_w = (ui.available_width() / 3.0 - 8.0).max(160.0);
+                    let rows: [&[(&str, &str)]; 6] = [
+                        &[("players", "Players"), ("teams", "Teams"), ("special_teams", "Special Teams")],
+                        &[("player_assignments", "Player Assignments"), ("coaches", "Coaches"), ("competitions", "Competitions")],
+                        &[("stadiums", "Stadiums"), ("countries", "Countries"), ("player_models", "Face / Model IDs")],
+                        &[("derbies", "Derbies"), ("competition_entries", "Competition Entries"), ("category_team_lists", "Category Team Lists")],
+                        &[("boots", "Boots"), ("gloves", "Gloves"), ("balls", "Balls")],
+                        &[("player_boots", "Player Boots"), ("player_gloves", "Player Gloves"), ("coach_variations", "Coach Variations")],
+                    ];
+                    egui::Grid::new("tables_grid")
+                        .num_columns(3)
+                        .min_col_width(col_w)
+                        .spacing([8.0, 4.0])
+                        .show(ui, |ui| {
+                            for row in rows.iter() {
+                                for &(key, label) in *row {
+                                    if let Some(checked) = self.selected_tables.get_mut(key) {
+                                        ui.add_enabled(
+                                            !self.busy,
+                                            egui::Checkbox::new(checked, label),
+                                        );
                                     }
-                                    ui.end_row();
                                 }
-                            });
-                    });
-            });
+                                ui.end_row();
+                            }
+                        });
+                });
 
-            ui.add_space(8.0);
+            ui.add_space(6.0);
 
-            // 4. Activity Log
+            // 4. Activity Log (flat console pane filling remaining height)
             let log_bg = if is_dark {
                 egui::Color32::from_rgb(24, 24, 24)
             } else {
@@ -800,15 +772,15 @@ impl eframe::App for DbDecoderApp {
             let log_stroke = if is_dark {
                 egui::Color32::from_rgb(56, 56, 60)
             } else {
-                egui::Color32::from_rgb(214, 218, 224)
+                egui::Color32::from_rgb(204, 208, 216)
             };
             egui::Frame::new()
                 .fill(log_bg)
                 .stroke(egui::Stroke::new(1.0, log_stroke))
-                .corner_radius(5.0)
+                .corner_radius(2.0)
                 .inner_margin(egui::Margin::same(8))
                 .show(ui, |ui| {
-                    let avail_h = ui.available_height().max(90.0);
+                    let avail_h = ui.available_height().max(100.0);
                     egui::ScrollArea::vertical()
                         .id_salt("log_scroll")
                         .stick_to_bottom(true)
@@ -892,7 +864,7 @@ impl eframe::App for DbDecoderApp {
                 ui.add_space(4.0);
                 ui.label(
                     egui::RichText::new(
-                        "Fast standalone Rust decryptor and exporter for eFootball databases.\nSupports 22 verified tables in CSV, JSON, TXT, and Raw .bin formats.",
+                        "Fast standalone Rust decryptor and exporter for eFootball databases.\nSupports 18 verified tables in CSV, JSON, TXT, and Raw .bin formats.",
                     )
                     .color(muted_text),
                 );
@@ -1026,6 +998,9 @@ fn configure_ui(ctx: &egui::Context, start_light: bool) {
     dark.widgets.inactive.fg_stroke.color = text_light;
     dark.widgets.hovered.fg_stroke.color = egui::Color32::WHITE;
     dark.widgets.active.fg_stroke.color = egui::Color32::WHITE;
+    dark.widgets.inactive.corner_radius = egui::CornerRadius::same(2);
+    dark.widgets.hovered.corner_radius = egui::CornerRadius::same(2);
+    dark.widgets.active.corner_radius = egui::CornerRadius::same(2);
     dark.selection.bg_fill = egui::Color32::from_rgb(38, 79, 120);
     dark.selection.stroke = egui::Stroke::new(1.0, egui::Color32::WHITE);
     ctx.set_visuals_of(egui::Theme::Dark, dark);
@@ -1033,13 +1008,16 @@ fn configure_ui(ctx: &egui::Context, start_light: bool) {
     let mut light = egui::Visuals::light();
     light.panel_fill = egui::Color32::from_rgb(245, 245, 247);
     light.window_fill = egui::Color32::WHITE;
-    light.extreme_bg_color = egui::Color32::from_rgb(250, 251, 253);
+    light.extreme_bg_color = egui::Color32::WHITE;
     light.faint_bg_color = egui::Color32::from_rgb(244, 246, 249);
     light.widgets.noninteractive.fg_stroke.color = egui::Color32::BLACK;
     light.widgets.inactive.fg_stroke.color = egui::Color32::BLACK;
     light.widgets.inactive.bg_stroke = egui::Stroke::new(1.0, egui::Color32::from_rgb(194, 199, 208));
     light.widgets.hovered.fg_stroke.color = egui::Color32::BLACK;
     light.widgets.active.fg_stroke.color = egui::Color32::BLACK;
+    light.widgets.inactive.corner_radius = egui::CornerRadius::same(2);
+    light.widgets.hovered.corner_radius = egui::CornerRadius::same(2);
+    light.widgets.active.corner_radius = egui::CornerRadius::same(2);
     light.selection.bg_fill = egui::Color32::from_rgb(204, 228, 247);
     light.selection.stroke = egui::Stroke::new(1.0, egui::Color32::BLACK);
     ctx.set_visuals_of(egui::Theme::Light, light);
@@ -1092,8 +1070,8 @@ fn main() -> eframe::Result<()> {
     let app_title = format!("eFootball Database Decoder v{}", env!("CARGO_PKG_VERSION"));
     let mut viewport = egui::ViewportBuilder::default()
         .with_title(app_title.clone())
-        .with_inner_size([760.0, 720.0])
-        .with_min_inner_size([660.0, 640.0]);
+        .with_inner_size([760.0, 660.0])
+        .with_min_inner_size([660.0, 580.0]);
     if let Ok(icon) = eframe::icon_data::from_png_bytes(include_bytes!("../../assets/icon.png")) {
         viewport = viewport.with_icon(Arc::new(icon));
     }

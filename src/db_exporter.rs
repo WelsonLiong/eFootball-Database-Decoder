@@ -27,8 +27,6 @@ pub const BOOTS_STRIDE: usize = 304;
 pub const BALL_STRIDE: usize = 188;
 pub const GLOVE_STRIDE: usize = 204;
 pub const EQUIPMENT_LINK_STRIDE: usize = 16;
-pub const SPECIAL_ASSIGNMENT_KIND_STRIDE: usize = 136;
-pub const DELETE_LIST_STRIDE: usize = 8;
 
 const POSITIONS: [&str; 13] = [
     "GK", "CB", "LB", "RB", "DMF", "CMF", "LMF", "RMF", "AMF", "LWF", "RWF", "SS", "CF",
@@ -49,18 +47,13 @@ pub const ALL_TABLES: &[(&str, &str)] = &[
     ("derbies", "Derbies"),
     ("competition_entries", "Competition Entries"),
     ("category_team_lists", "Category Team Lists"),
-    // Equipment & Player Gear
+    // Equipment & Variations
     ("boots", "Boots"),
     ("gloves", "Gloves"),
     ("balls", "Balls"),
     ("player_boots", "Player Boots"),
     ("player_gloves", "Player Gloves"),
-    ("playercard_conv", "Playercard Filenames"),
-    // Variations & Removals
     ("coach_variations", "Coach Variations"),
-    ("special_assignment_kinds", "Assignment Kinds"),
-    ("deleted_players", "Deleted Players"),
-    ("deleted_coaches", "Deleted Coaches"),
 ];
 
 pub const DEFAULT_TABLES: &[&str] = &[
@@ -112,10 +105,6 @@ fn table_specs() -> Vec<TableSpec> {
         TableSpec { key: "gloves", hash: pes_path_hash("common/etc/pesdb/Glove.bin"), raw_name: "Glove.bin" },
         TableSpec { key: "player_boots", hash: pes_path_hash("common/etc/appearance/BootsList.bin"), raw_name: "BootsList.bin" },
         TableSpec { key: "player_gloves", hash: pes_path_hash("common/etc/appearance/GloveList.bin"), raw_name: "GloveList.bin" },
-        TableSpec { key: "playercard_conv", hash: pes_path_hash("common/etc/playercard/filenameConvTable.csv"), raw_name: "filenameConvTable.csv" },
-        TableSpec { key: "special_assignment_kinds", hash: pes_path_hash("common/etc/pesdb/SpecialPlayerAssignmentKind.bin"), raw_name: "SpecialPlayerAssignmentKind.bin" },
-        TableSpec { key: "deleted_players", hash: pes_path_hash("common/etc/pesdb/PlayerDeleteList.bin"), raw_name: "PlayerDeleteList.bin" },
-        TableSpec { key: "deleted_coaches", hash: pes_path_hash("common/etc/pesdb/CoachDeleteList.bin"), raw_name: "CoachDeleteList.bin" },
     ]
 }
 
@@ -875,84 +864,6 @@ pub fn parse_player_gloves(raw: &[u8]) -> Result<TableData, String> {
     })
 }
 
-pub fn parse_playercard_conv(raw: &[u8]) -> Result<TableData, String> {
-    let text = String::from_utf8_lossy(raw);
-    let text = text.strip_prefix('\u{feff}').unwrap_or(&text);
-    let mut rows = Vec::new();
-    for (idx, line) in text.lines().enumerate() {
-        let line = line.trim();
-        if line.is_empty() || (idx == 0 && line.to_ascii_lowercase().starts_with("before,")) {
-            continue;
-        }
-        if let Some((before, after)) = line.split_once(',') {
-            rows.push(vec![
-                CellValue::Str(before.trim().to_string()),
-                CellValue::Str(after.trim().to_string()),
-            ]);
-        }
-    }
-    Ok(TableData {
-        columns: vec!["before", "after"],
-        rows,
-    })
-}
-
-pub fn parse_special_assignment_kinds(raw: &[u8]) -> Result<TableData, String> {
-    if raw.len() % SPECIAL_ASSIGNMENT_KIND_STRIDE != 0 {
-        return Err(format!(
-            "Unexpected SpecialPlayerAssignmentKind.bin size: {}",
-            raw.len()
-        ));
-    }
-    let count = raw.len() / SPECIAL_ASSIGNMENT_KIND_STRIDE;
-    let mut rows = Vec::with_capacity(count);
-    for i in 0..count {
-        let rec = &raw[i * SPECIAL_ASSIGNMENT_KIND_STRIDE..(i + 1) * SPECIAL_ASSIGNMENT_KIND_STRIDE];
-        rows.push(vec![
-            CellValue::Int(read_u32_le(rec, 0x00) as u64),
-            CellValue::Str(read_cstr(rec, 0x04, SPECIAL_ASSIGNMENT_KIND_STRIDE - 0x04)),
-        ]);
-    }
-    Ok(TableData {
-        columns: vec!["kind_id", "name"],
-        rows,
-    })
-}
-
-pub fn parse_deleted_players(raw: &[u8]) -> Result<TableData, String> {
-    if raw.len() % DELETE_LIST_STRIDE != 0 {
-        return Err(format!("Unexpected PlayerDeleteList.bin size: {}", raw.len()));
-    }
-    let count = raw.len() / DELETE_LIST_STRIDE;
-    let mut rows = Vec::with_capacity(count);
-    for i in 0..count {
-        rows.push(vec![CellValue::Int(
-            read_u32_le(raw, i * DELETE_LIST_STRIDE) as u64,
-        )]);
-    }
-    Ok(TableData {
-        columns: vec!["player_id"],
-        rows,
-    })
-}
-
-pub fn parse_deleted_coaches(raw: &[u8]) -> Result<TableData, String> {
-    if raw.len() % DELETE_LIST_STRIDE != 0 {
-        return Err(format!("Unexpected CoachDeleteList.bin size: {}", raw.len()));
-    }
-    let count = raw.len() / DELETE_LIST_STRIDE;
-    let mut rows = Vec::with_capacity(count);
-    for i in 0..count {
-        rows.push(vec![CellValue::Int(
-            read_u32_le(raw, i * DELETE_LIST_STRIDE) as u64,
-        )]);
-    }
-    Ok(TableData {
-        columns: vec!["coach_id"],
-        rows,
-    })
-}
-
 fn parse_table(key: &str, raw: &[u8], include_japanese: bool) -> Result<TableData, String> {
     match key {
         "players" => parse_players(raw, include_japanese),
@@ -973,10 +884,6 @@ fn parse_table(key: &str, raw: &[u8], include_japanese: bool) -> Result<TableDat
         "gloves" => parse_gloves(raw),
         "player_boots" => parse_player_boots(raw),
         "player_gloves" => parse_player_gloves(raw),
-        "playercard_conv" => parse_playercard_conv(raw),
-        "special_assignment_kinds" => parse_special_assignment_kinds(raw),
-        "deleted_players" => parse_deleted_players(raw),
-        "deleted_coaches" => parse_deleted_coaches(raw),
         _ => Err(format!("Unknown table key: {key}")),
     }
 }
@@ -1185,6 +1092,7 @@ where
         "common/etc/pesdb/BallCondition.bin",
         "common/etc/pesdb/City.bin",
         "common/etc/pesdb/CoachBooster.bin",
+        "common/etc/pesdb/CoachDeleteList.bin",
         "common/etc/pesdb/CoachLink.bin",
         "common/etc/pesdb/CoachTactics.bin",
         "common/etc/pesdb/CoachTacticsFormation.bin",
@@ -1198,12 +1106,14 @@ where
         "common/etc/pesdb/CompetitionTournamentPositionFor3Rd.bin",
         "common/etc/pesdb/GameDefine.bin",
         "common/etc/pesdb/PlayerBooster.bin",
+        "common/etc/pesdb/PlayerDeleteList.bin",
         "common/etc/pesdb/PlayerSkill.bin",
         "common/etc/pesdb/PlayerVariationAdditionalInfo.bin",
         "common/etc/pesdb/PlayerVariationPrSkill.bin",
         "common/etc/pesdb/PlayerWeekly.bin",
         "common/etc/pesdb/Playstyle.bin",
         "common/etc/pesdb/SpecialPlayerAssignment.bin",
+        "common/etc/pesdb/SpecialPlayerAssignmentKind.bin",
         "common/etc/pesdb/StadiumOrder.bin",
         "common/etc/pesdb/StadiumOrderInConfederation.bin",
         "common/etc/pesdb/StadiumWeight.bin",
@@ -1214,6 +1124,7 @@ where
         "common/etc/pesdb/Weather.bin",
         "common/etc/appearance/BootsHighCut.bin",
         "common/etc/appearance/PlayerAppearance.bin",
+        "common/etc/playercard/filenameConvTable.csv",
         "common/etc/StadiumEditParam.bin",
         "common/etc/TeamColor.bin",
         "common/etc/data_st_list.bin",

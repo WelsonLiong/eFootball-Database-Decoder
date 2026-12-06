@@ -5,9 +5,9 @@ Fast standalone Windows GUI and CLI written in Rust (`egui`/`eframe`) to decrypt
 ## Features
 - Decrypts and unpacks eFootball v6.x database containers straight from `.cpk` archives with no external CPK tools needed.
 - Merges the base database (`dt200`) with live update patches (`dt870+`) so you get current squads, transfers, and special cards.
-- Exports **22 verified, update-proof database tables**:
+- Exports **18 verified, update-proof database tables**:
   - **Default (Core 9)**: `players`, `teams`, `special_teams`, `player_assignments`, `coaches`, `competitions`, `stadiums`, `countries`, `player_models`
-  - **Additional**: `derbies`, `competition_entries`, `category_team_lists`, `boots`, `gloves`, `balls`, `player_boots`, `player_gloves`, `playercard_conv`, `coach_variations`, `special_assignment_kinds`, `deleted_players`, `deleted_coaches`
+  - **Additional**: `derbies`, `competition_entries`, `category_team_lists`, `boots`, `gloves`, `balls`, `player_boots`, `player_gloves`, `coach_variations`
 - Exports as **CSV**, **JSON**, **Plain TXT**, or **Raw decrypted `.bin`** (with unhashed `common/etc/pesdb/*` & `common/etc/appearance/*` paths when `Include all internal hashed .bin files` is enabled).
 - Pulls cipher keys directly from `eFootball.exe` and falls back to structural detection if Konami changes internal file hashes.
 - Native Dark Mode (default) and Light Mode (`View` menu) with crisp native Windows typography.
