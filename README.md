@@ -1,5 +1,5 @@
 # eFootball Database Decoder
-<img height="800" alt="eFootballDatabaseDecoder_uMeAsUWabH" src="https://github.com/user-attachments/assets/6bad3ec4-1fb8-41e7-833d-98cd572b7136" />
+<img height="600" alt="eFootballDatabaseDecoder_uMeAsUWabH" src="https://github.com/user-attachments/assets/6bad3ec4-1fb8-41e7-833d-98cd572b7136" />
 
 
 Fast standalone Windows GUI and CLI written in Rust (`egui`/`eframe`) to decrypt and export eFootball databases directly from your local Steam installation.
