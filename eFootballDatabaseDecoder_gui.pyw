@@ -152,19 +152,42 @@ class EFootballDatabaseDecoderApp:
         ttk.Button(tbl_hdr, text="Select All", command=lambda: self._set_tables("all")).pack(
             side=tk.LEFT, padx=(0, 4)
         )
-        ttk.Button(tbl_hdr, text="Defaults", command=lambda: self._set_tables("defaults")).pack(
+        ttk.Button(tbl_hdr, text="Core 9", command=lambda: self._set_tables("defaults")).pack(
             side=tk.LEFT, padx=(0, 4)
         )
         ttk.Button(tbl_hdr, text="Clear", command=lambda: self._set_tables("none")).pack(side=tk.LEFT)
 
-        tbl_grid = ttk.Frame(sec_tbl)
-        tbl_grid.pack(fill=tk.X)
+        tbl_wrap = ttk.Frame(sec_tbl)
+        tbl_wrap.pack(fill=tk.X)
+        tbl_canvas = tk.Canvas(tbl_wrap, height=118, highlightthickness=0, borderwidth=0)
+        tbl_scroll = ttk.Scrollbar(tbl_wrap, orient=tk.VERTICAL, command=tbl_canvas.yview)
+        tbl_canvas.configure(yscrollcommand=tbl_scroll.set)
+        tbl_scroll.pack(side=tk.RIGHT, fill=tk.Y)
+        tbl_canvas.pack(side=tk.LEFT, fill=tk.X, expand=True)
+
+        tbl_grid = ttk.Frame(tbl_canvas)
+        tbl_win = tbl_canvas.create_window((0, 0), window=tbl_grid, anchor=tk.NW)
+        tbl_grid.bind(
+            "<Configure>",
+            lambda _e: tbl_canvas.configure(scrollregion=tbl_canvas.bbox("all")),
+        )
+        tbl_canvas.bind(
+            "<Configure>",
+            lambda e: tbl_canvas.itemconfigure(tbl_win, width=e.width),
+        )
+        tbl_canvas.bind(
+            "<MouseWheel>",
+            lambda e: tbl_canvas.yview_scroll(int(-1 * (e.delta / 120)), "units"),
+        )
         for col in range(3):
             tbl_grid.columnconfigure(col, weight=1)
         for idx, (key, label) in enumerate(ALL_TABLES):
             r, c = divmod(idx, 3)
-            ttk.Checkbutton(tbl_grid, text=label, variable=self.table_vars[key]).grid(
-                row=r, column=c, sticky=tk.W, pady=2, padx=(0, 8)
+            chk = ttk.Checkbutton(tbl_grid, text=label, variable=self.table_vars[key])
+            chk.grid(row=r, column=c, sticky=tk.W, pady=2, padx=(0, 8))
+            chk.bind(
+                "<MouseWheel>",
+                lambda e: tbl_canvas.yview_scroll(int(-1 * (e.delta / 120)), "units"),
             )
 
         # Action bar + progress + log

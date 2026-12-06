@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import csv
+import hashlib
+import io
 import json
 import os
 from pathlib import Path
@@ -14,16 +16,34 @@ import winreg
 from container import is_container, load_keys_from_exe, unpack_container
 from cpk_reader import iter_cpk_entries
 
-# Fast-path hash hints (still verified structurally; fallback scans by binary layout if hashes change).
-PLAYER_HASH = "2cc69818f6676c0264d85501a13be54971ac165a28e7c633026df1c761a687f7"
-TEAM_HASH = "8f461108fb293574e04a32eb0046b5e629828ad25019dd1a2cc23eda58658e97"
-SPECIAL_TEAM_HASH = "7465d920ea25db3260094fdb30d4706fa957e94c00f7ba468b13d0c21f9f88fe"
-ASSIGNMENT_HASH = "073f0e1ea7684bfc98ddc24b599502d6673881b0d1b62873b1e08ff9b386011b"
-COACH_HASH = "64f44c7c215dc578d55b8f2eb53d0ea98ddab3d5362cc5c40be3b20daec17d9c"
-COMPETITION_HASH = "c03c5855e87e186736ba630fe5a9ce6fe0b2f3e27f39c454817915d6d5f1a630"
-STADIUM_HASH = "a52f04001da8658f88948c1d143949624846e166a6711c3c7478071bd9bd3372"
-COUNTRY_HASH = "e4962e171b603384328f09e0ba61733b04a64d64d2b74cb29fd1ba236416ee51"
+def _pes_path_hash(rel_path: str) -> str:
+    return hashlib.sha256(rel_path.replace("\\", "/").upper().encode("ascii")).hexdigest()
+
+
+# Exact CPK path hashes (SHA-256 of UPPERCASE relative path); core tables also keep structural fallback.
+PLAYER_HASH = _pes_path_hash("common/etc/pesdb/Player.bin")
+TEAM_HASH = _pes_path_hash("common/etc/pesdb/Team.bin")
+SPECIAL_TEAM_HASH = _pes_path_hash("common/etc/pesdb/PlayerVariationDetail.bin")
+ASSIGNMENT_HASH = _pes_path_hash("common/etc/pesdb/PlayerAssignment.bin")
+COACH_HASH = _pes_path_hash("common/etc/pesdb/Coach.bin")
+COMPETITION_HASH = _pes_path_hash("common/etc/pesdb/CompetitionUnit.bin")
+STADIUM_HASH = _pes_path_hash("common/etc/pesdb/Stadium.bin")
+COUNTRY_HASH = _pes_path_hash("common/etc/pesdb/Country.bin")
 MODEL_HASH = "0a90845e166926abb3b340e412be40478ef9136e0571a7d5971aed2fcd6e90d7"
+
+COACH_VARIATION_HASH = _pes_path_hash("common/etc/pesdb/CoachVariationDetail.bin")
+DERBY_HASH = _pes_path_hash("common/etc/pesdb/Derby.bin")
+COMPETITION_ENTRY_HASH = _pes_path_hash("common/etc/pesdb/CompetitionEntry.bin")
+CATEGORY_TEAM_LIST_HASH = _pes_path_hash("common/etc/pesdb/CategoryTeamList.bin")
+BOOTS_HASH = _pes_path_hash("common/etc/pesdb/Boots.bin")
+BALL_HASH = _pes_path_hash("common/etc/pesdb/Ball.bin")
+GLOVE_HASH = _pes_path_hash("common/etc/pesdb/Glove.bin")
+PLAYER_BOOTS_HASH = _pes_path_hash("common/etc/appearance/BootsList.bin")
+PLAYER_GLOVES_HASH = _pes_path_hash("common/etc/appearance/GloveList.bin")
+PLAYERCARD_CONV_HASH = _pes_path_hash("common/etc/playercard/filenameConvTable.csv")
+SPECIAL_ASSIGNMENT_KIND_HASH = _pes_path_hash("common/etc/pesdb/SpecialPlayerAssignmentKind.bin")
+DELETED_PLAYERS_HASH = _pes_path_hash("common/etc/pesdb/PlayerDeleteList.bin")
+DELETED_COACHES_HASH = _pes_path_hash("common/etc/pesdb/CoachDeleteList.bin")
 
 NAMED_RAW_FILES: dict[str, str] = {
     PLAYER_HASH: "Player.bin",
@@ -35,6 +55,19 @@ NAMED_RAW_FILES: dict[str, str] = {
     STADIUM_HASH: "Stadium.bin",
     COUNTRY_HASH: "Country.bin",
     MODEL_HASH: "PlayerModels.bin",
+    COACH_VARIATION_HASH: "CoachVariationDetail.bin",
+    DERBY_HASH: "Derby.bin",
+    COMPETITION_ENTRY_HASH: "CompetitionEntry.bin",
+    CATEGORY_TEAM_LIST_HASH: "CategoryTeamList.bin",
+    BOOTS_HASH: "Boots.bin",
+    BALL_HASH: "Ball.bin",
+    GLOVE_HASH: "Glove.bin",
+    PLAYER_BOOTS_HASH: "BootsList.bin",
+    PLAYER_GLOVES_HASH: "GloveList.bin",
+    PLAYERCARD_CONV_HASH: "filenameConvTable.csv",
+    SPECIAL_ASSIGNMENT_KIND_HASH: "SpecialPlayerAssignmentKind.bin",
+    DELETED_PLAYERS_HASH: "PlayerDeleteList.bin",
+    DELETED_COACHES_HASH: "CoachDeleteList.bin",
 }
 
 ALL_TABLES: list[tuple[str, str]] = [
@@ -47,6 +80,19 @@ ALL_TABLES: list[tuple[str, str]] = [
     ("stadiums", "Stadiums"),
     ("countries", "Countries"),
     ("player_models", "Face / Model IDs"),
+    ("coach_variations", "Coach Variations"),
+    ("derbies", "Derbies"),
+    ("competition_entries", "Competition Entries"),
+    ("category_team_lists", "Category Team Lists"),
+    ("boots", "Boots"),
+    ("balls", "Balls"),
+    ("gloves", "Gloves"),
+    ("player_boots", "Player Boots"),
+    ("player_gloves", "Player Gloves"),
+    ("playercard_conv", "Playercard Filenames"),
+    ("special_assignment_kinds", "Assignment Kinds"),
+    ("deleted_players", "Deleted Players"),
+    ("deleted_coaches", "Deleted Coaches"),
 ]
 
 DEFAULT_TABLES: tuple[str, ...] = (
@@ -58,6 +104,7 @@ DEFAULT_TABLES: tuple[str, ...] = (
     "competitions",
     "stadiums",
     "countries",
+    "player_models",
 )
 
 PLAYER_STRIDE = 392
@@ -85,6 +132,16 @@ COMPETITION_STRIDE = 2472
 STADIUM_STRIDE = 1096
 COUNTRY_STRIDE = 1488
 MODEL_STRIDE = 16
+COACH_VARIATION_STRIDE = 160
+DERBY_STRIDE = 12
+COMPETITION_ENTRY_STRIDE = 12
+CATEGORY_TEAM_LIST_STRIDE = 12
+BOOTS_STRIDE = 304
+BALL_STRIDE = 188
+GLOVE_STRIDE = 204
+EQUIPMENT_LINK_STRIDE = 16
+SPECIAL_ASSIGNMENT_KIND_STRIDE = 136
+DELETE_LIST_STRIDE = 8
 
 EFOOTBALL_STEAM_APP_ID = "1665460"
 ProgressCallback = Callable[[int, str], None]
@@ -533,6 +590,192 @@ def parse_player_models(raw: bytes) -> list[dict]:
     return rows
 
 
+def parse_coach_variations(raw: bytes) -> list[dict]:
+    if len(raw) % COACH_VARIATION_STRIDE != 0:
+        raise ValueError(f"Unexpected CoachVariationDetail.bin size: {len(raw)}")
+    rows: list[dict] = []
+    for i in range(len(raw) // COACH_VARIATION_STRIDE):
+        rec = raw[i * COACH_VARIATION_STRIDE : (i + 1) * COACH_VARIATION_STRIDE]
+        coach_id = struct.unpack_from("<I", rec, 0x00)[0]
+        rows.append(
+            {
+                "coach_id": coach_id,
+                "name": _read_cstr(rec, 0x08, COACH_VARIATION_STRIDE - 0x08),
+            }
+        )
+    return rows
+
+
+def parse_derbies(raw: bytes) -> list[dict]:
+    if len(raw) % DERBY_STRIDE != 0:
+        raise ValueError(f"Unexpected Derby.bin size: {len(raw)}")
+    rows: list[dict] = []
+    for i in range(len(raw) // DERBY_STRIDE):
+        team_id_1, team_id_2, derby_id, _ = struct.unpack_from("<IIHH", raw, i * DERBY_STRIDE)
+        rows.append(
+            {
+                "derby_id": derby_id,
+                "team_id_1": team_id_1,
+                "team_id_2": team_id_2,
+            }
+        )
+    return rows
+
+
+def parse_competition_entries(raw: bytes) -> list[dict]:
+    if len(raw) % COMPETITION_ENTRY_STRIDE != 0:
+        raise ValueError(f"Unexpected CompetitionEntry.bin size: {len(raw)}")
+    rows: list[dict] = []
+    for i in range(len(raw) // COMPETITION_ENTRY_STRIDE):
+        team_id, entry_id, comp_id, _ = struct.unpack_from("<IHHI", raw, i * COMPETITION_ENTRY_STRIDE)
+        rows.append(
+            {
+                "entry_id": entry_id,
+                "competition_id": comp_id,
+                "team_id": team_id,
+            }
+        )
+    return rows
+
+
+def parse_category_team_lists(raw: bytes) -> list[dict]:
+    if len(raw) % CATEGORY_TEAM_LIST_STRIDE != 0:
+        raise ValueError(f"Unexpected CategoryTeamList.bin size: {len(raw)}")
+    rows: list[dict] = []
+    for i in range(len(raw) // CATEGORY_TEAM_LIST_STRIDE):
+        team_id, category_id, order_index = struct.unpack_from(
+            "<III", raw, i * CATEGORY_TEAM_LIST_STRIDE
+        )
+        rows.append(
+            {
+                "category_id": category_id,
+                "team_id": team_id,
+                "order_index": order_index,
+            }
+        )
+    return rows
+
+
+def parse_boots(raw: bytes) -> list[dict]:
+    if len(raw) % BOOTS_STRIDE != 0:
+        raise ValueError(f"Unexpected Boots.bin size: {len(raw)}")
+    rows: list[dict] = []
+    for i in range(len(raw) // BOOTS_STRIDE):
+        rec = raw[i * BOOTS_STRIDE : (i + 1) * BOOTS_STRIDE]
+        boots_id, brand_id = struct.unpack_from("<HH", rec, 0x00)
+        rows.append(
+            {
+                "boots_id": boots_id,
+                "brand_id": brand_id,
+                "name": _read_cstr(rec, 204, 100),
+                "material": _read_cstr(rec, 104, 100),
+                "color": _read_cstr(rec, 4, 100),
+            }
+        )
+    return rows
+
+
+def parse_balls(raw: bytes) -> list[dict]:
+    if len(raw) % BALL_STRIDE != 0:
+        raise ValueError(f"Unexpected Ball.bin size: {len(raw)}")
+    rows: list[dict] = []
+    for i in range(len(raw) // BALL_STRIDE):
+        rec = raw[i * BALL_STRIDE : (i + 1) * BALL_STRIDE]
+        ball_id, order_index = struct.unpack_from("<HH", rec, 0x00)
+        rows.append(
+            {
+                "ball_id": ball_id,
+                "order_index": order_index,
+                "name": _read_cstr(rec, 4, BALL_STRIDE - 4),
+            }
+        )
+    return rows
+
+
+def parse_gloves(raw: bytes) -> list[dict]:
+    if len(raw) % GLOVE_STRIDE != 0:
+        raise ValueError(f"Unexpected Glove.bin size: {len(raw)}")
+    rows: list[dict] = []
+    for i in range(len(raw) // GLOVE_STRIDE):
+        rec = raw[i * GLOVE_STRIDE : (i + 1) * GLOVE_STRIDE]
+        glove_id, brand_id = struct.unpack_from("<HH", rec, 0x00)
+        rows.append(
+            {
+                "glove_id": glove_id,
+                "brand_id": brand_id,
+                "name": _read_cstr(rec, 104, 100),
+                "color": _read_cstr(rec, 4, 100),
+            }
+        )
+    return rows
+
+
+def parse_player_boots(raw: bytes) -> list[dict]:
+    if len(raw) % EQUIPMENT_LINK_STRIDE != 0:
+        raise ValueError(f"Unexpected BootsList.bin size: {len(raw)}")
+    rows: list[dict] = []
+    for i in range(len(raw) // EQUIPMENT_LINK_STRIDE):
+        player_id, _, boots_id, _ = struct.unpack_from("<IIII", raw, i * EQUIPMENT_LINK_STRIDE)
+        rows.append({"player_id": player_id, "boots_id": boots_id})
+    return rows
+
+
+def parse_player_gloves(raw: bytes) -> list[dict]:
+    if len(raw) % EQUIPMENT_LINK_STRIDE != 0:
+        raise ValueError(f"Unexpected GloveList.bin size: {len(raw)}")
+    rows: list[dict] = []
+    for i in range(len(raw) // EQUIPMENT_LINK_STRIDE):
+        player_id, _, glove_id, _ = struct.unpack_from("<IIII", raw, i * EQUIPMENT_LINK_STRIDE)
+        rows.append({"player_id": player_id, "glove_id": glove_id})
+    return rows
+
+
+def parse_playercard_conv(raw: bytes) -> list[dict]:
+    text = raw.decode("utf-8-sig", errors="replace")
+    reader = csv.DictReader(io.StringIO(text))
+    rows: list[dict] = []
+    for rec in reader:
+        before = (rec.get("before") or "").strip()
+        after = (rec.get("after") or "").strip()
+        if before or after:
+            rows.append({"before": before, "after": after})
+    return rows
+
+
+def parse_special_assignment_kinds(raw: bytes) -> list[dict]:
+    if len(raw) % SPECIAL_ASSIGNMENT_KIND_STRIDE != 0:
+        raise ValueError(f"Unexpected SpecialPlayerAssignmentKind.bin size: {len(raw)}")
+    rows: list[dict] = []
+    for i in range(len(raw) // SPECIAL_ASSIGNMENT_KIND_STRIDE):
+        rec = raw[i * SPECIAL_ASSIGNMENT_KIND_STRIDE : (i + 1) * SPECIAL_ASSIGNMENT_KIND_STRIDE]
+        kind_id = struct.unpack_from("<I", rec, 0x00)[0]
+        rows.append(
+            {
+                "kind_id": kind_id,
+                "name": _read_cstr(rec, 0x04, SPECIAL_ASSIGNMENT_KIND_STRIDE - 0x04),
+            }
+        )
+    return rows
+
+
+def parse_deleted_players(raw: bytes) -> list[dict]:
+    if len(raw) % DELETE_LIST_STRIDE != 0:
+        raise ValueError(f"Unexpected PlayerDeleteList.bin size: {len(raw)}")
+    return [
+        {"player_id": struct.unpack_from("<I", raw, i * DELETE_LIST_STRIDE)[0]}
+        for i in range(len(raw) // DELETE_LIST_STRIDE)
+    ]
+
+
+def parse_deleted_coaches(raw: bytes) -> list[dict]:
+    if len(raw) % DELETE_LIST_STRIDE != 0:
+        raise ValueError(f"Unexpected CoachDeleteList.bin size: {len(raw)}")
+    return [
+        {"coach_id": struct.unpack_from("<I", raw, i * DELETE_LIST_STRIDE)[0]}
+        for i in range(len(raw) // DELETE_LIST_STRIDE)
+    ]
+
+
 def _write_csv(rows: list[dict], dest: Path) -> None:
     if not rows:
         return
@@ -575,6 +818,19 @@ def _resolve_table_bytes(decrypted_files: dict[str, bytes]) -> dict[str, bytes]:
         "stadiums": STADIUM_HASH,
         "countries": COUNTRY_HASH,
         "player_models": MODEL_HASH,
+        "coach_variations": COACH_VARIATION_HASH,
+        "derbies": DERBY_HASH,
+        "competition_entries": COMPETITION_ENTRY_HASH,
+        "category_team_lists": CATEGORY_TEAM_LIST_HASH,
+        "boots": BOOTS_HASH,
+        "balls": BALL_HASH,
+        "gloves": GLOVE_HASH,
+        "player_boots": PLAYER_BOOTS_HASH,
+        "player_gloves": PLAYER_GLOVES_HASH,
+        "playercard_conv": PLAYERCARD_CONV_HASH,
+        "special_assignment_kinds": SPECIAL_ASSIGNMENT_KIND_HASH,
+        "deleted_players": DELETED_PLAYERS_HASH,
+        "deleted_coaches": DELETED_COACHES_HASH,
     }
     for key, h in hint_map.items():
         if h in decrypted_files:
@@ -646,13 +902,17 @@ def extract_database(
         base_pct = 20 + int((idx / max(1, len(cpks))) * 45)
         report(base_pct, f"Reading {cpk.name}...")
         for rel_name, entry_bytes in iter_cpk_entries(cpk):
-            fname = Path(rel_name).name
+            fname = Path(rel_name).name.lower()
+            if fname not in known_hashes and "/" in rel_name.replace("\\", "/"):
+                hashed = _pes_path_hash(rel_name)
+                if hashed in known_hashes:
+                    fname = hashed
             if not include_all_raw_bins and fname not in known_hashes and len(entry_bytes) < 40_000:
                 continue
             if is_container(entry_bytes):
                 _, raw = unpack_container(entry_bytes)
                 decrypted_files[fname] = raw
-            else:
+            elif len(entry_bytes) > 16 or fname not in decrypted_files:
                 decrypted_files[fname] = entry_bytes
 
     report(70, "Parsing selected tables...")
@@ -668,6 +928,19 @@ def extract_database(
         "stadiums": parse_stadiums,
         "countries": lambda b: parse_countries(b, include_japanese=include_japanese),
         "player_models": parse_player_models,
+        "coach_variations": parse_coach_variations,
+        "derbies": parse_derbies,
+        "competition_entries": parse_competition_entries,
+        "category_team_lists": parse_category_team_lists,
+        "boots": parse_boots,
+        "balls": parse_balls,
+        "gloves": parse_gloves,
+        "player_boots": parse_player_boots,
+        "player_gloves": parse_player_gloves,
+        "playercard_conv": parse_playercard_conv,
+        "special_assignment_kinds": parse_special_assignment_kinds,
+        "deleted_players": parse_deleted_players,
+        "deleted_coaches": parse_deleted_coaches,
     }
 
     parsed_tables: dict[str, list[dict]] = {}

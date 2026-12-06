@@ -96,6 +96,19 @@ class DecoderTests(unittest.TestCase):
                 "stadiums",
                 "countries",
                 "player_models",
+                "coach_variations",
+                "derbies",
+                "competition_entries",
+                "category_team_lists",
+                "boots",
+                "balls",
+                "gloves",
+                "player_boots",
+                "player_gloves",
+                "playercard_conv",
+                "special_assignment_kinds",
+                "deleted_players",
+                "deleted_coaches",
             ):
                 self.assertGreater(res["counts"][tbl], 0, f"Missing rows for {tbl}")
                 self.assertTrue((out_dir / "csv" / f"{tbl}.csv").exists())
